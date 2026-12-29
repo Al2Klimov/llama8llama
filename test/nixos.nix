@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   nixpkgs.config.allowUnfreePredicate = pkg: (pkg.pname or "") == "n8n";
+  nixpkgs.config.allowInsecurePredicate = pkg: (pkg.pname or "") == "pnpm";
 
   fileSystems."/" = {
     device = "/dev/disk/by-label/nixos";
