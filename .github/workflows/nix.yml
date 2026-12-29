@@ -33,5 +33,5 @@ jobs:
       - name: Build package
         run: nix-build --no-out-link -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'
 
-      - name: Evaluate package in services.n8n.customNodes
-        run: nix-instantiate --eval --strict -E 'let nixos = import <nixpkgs/nixos> { configuration = import ./test/nixos.nix; }; in nixos.config.system.build.toplevel.drvPath'
+      - name: Build NixOS configuration
+        run: nix-build --no-out-link '<nixpkgs/nixos>' -A system -I nixos-config=./test/nixos.nix
