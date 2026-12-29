@@ -179,3 +179,11 @@ test('credential only sends an authorization header if there is an API key', asy
 	assert.deepStrictEqual(withKey.headers.Authorization.split(' '), ['Bearer', 'key']);
 	assert.strictEqual((await authenticate({ apiKey: '' }, { url: '/' })).headers, undefined);
 });
+
+test('node has a main input and output and no AI tool variant', () => {
+	const { description } = new OllamaNative();
+
+	assert.deepStrictEqual(description.inputs, ['main']);
+	assert.deepStrictEqual(description.outputs, ['main']);
+	assert.ok(!description.usableAsTool);
+});
