@@ -30,6 +30,7 @@ buildNpmPackage {
 
   # The build only needs TypeScript, so don't compile native addons of dependencies
   npmRebuildFlags = [ "--ignore-scripts" ];
+  npmFlags = [ "--legacy-peer-deps" ];
 
   # There are no runtime dependencies, and n8n itself provides the peer dependency n8n-workflow.
   # services.n8n.customNodes expects the package in lib/node_modules/${pname}.

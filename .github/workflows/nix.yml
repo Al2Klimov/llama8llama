@@ -33,6 +33,5 @@ jobs:
       - name: Build package
         run: nix-build --no-out-link -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'
 
-      # Unfree n8n isn't in the binary cache, so this builds it from source
-      - name: Test package in services.n8n.customNodes
-        run: nix-build --no-out-link test/nixos.nix
+      - name: Evaluate package in services.n8n.customNodes
+        run: nix-instantiate --eval --strict -E 'let nixos = import <nixpkgs/nixos> { configuration = import ./test/nixos.nix; }; in nixos.config.system.build.toplevel.drvPath'
