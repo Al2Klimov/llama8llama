@@ -9,6 +9,12 @@ and the model's thinking is returned separately from its answer. All requests ar
 In n8n, open **Settings → Community Nodes → Install** and enter `n8n-nodes-llama8llama`.
 See the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation/).
 
+On NixOS, check out this repository and add [package.nix](package.nix) to your configuration:
+
+```nix
+services.n8n.customNodes = [ (pkgs.callPackage /path/to/llama8llama/package.nix { }) ];
+```
+
 ## Credentials
 
 Create an **Ollama Native API** credential:
