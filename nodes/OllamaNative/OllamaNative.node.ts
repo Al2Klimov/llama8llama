@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import type {
 	IDataObject,
 	IExecuteFunctions,
@@ -197,34 +196,10 @@ async function decide(context: IExecuteFunctions, itemIndex: number): Promise<ID
 	})) as IDataObject;
 }
 
-async function uploadBlob(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
-	const field = context.getNodeParameter('binaryPropertyName', itemIndex) as string;
-	const buffer = await context.helpers.getBinaryDataBuffer(itemIndex, field);
-	const digest = `sha256:${createHash('sha256').update(buffer).digest('hex')}`;
-	const path = `/api/blobs/${digest}`;
-
-	const head = (await send(context, 'HEAD', path, {
-		json: false,
-		returnFullResponse: true,
-		ignoreHttpStatusErrors: true,
-	})) as { statusCode: number };
-	const exists = head.statusCode === 200;
-	if (!exists) {
-		await send(context, 'POST', path, {
-			json: false,
-			body: buffer,
-			headers: { 'Content-Type': 'application/octet-stream' },
-		});
-	}
-	return { digest, uploaded: !exists };
-}
-
-function toFiles(rows: unknown): IDataObject | undefined {
-	const files = (rows as { file?: IDataObject[] } | undefined)?.file;
-	if (!files?.length) return undefined;
-	return Object.fromEntries(files.map((file) => [String(file.name), file.digest])) as IDataObject;
-}
-
+/**
+ * Only reading models and (un)loading them is allowed, nothing which persistently changes the
+ * server. Operations may come from a crafted workflow, so anything unknown must be rejected.
+ */
 async function manageModel(
 	context: IExecuteFunctions,
 	itemIndex: number,
@@ -234,72 +209,31 @@ async function manageModel(
 		const path = operation === 'getAll' ? '/api/tags' : '/api/ps';
 		return ((await send(context, 'GET', path)) as { models: IDataObject[] }).models;
 	}
-	if (operation === 'uploadBlob') return await uploadBlob(context, itemIndex);
 
 	const fields = context.getNodeParameter('modelFields', itemIndex, {}) as IDataObject;
-	// Downloading or converting models may take a long time
-	const slow = { timeout: 6 * 60 * 60 * 1000 };
-
-	if (operation === 'pull') {
-		return (await send(context, 'POST', '/api/pull', {
-			...slow,
-			body: {
-				model: context.getNodeParameter('modelName', itemIndex) as string,
-				insecure: fields.insecure,
-				stream: false,
-			},
-		})) as IDataObject;
-	}
-
-	if (operation === 'create') {
-		const { files, adapters, parameters, messages, ...rest } = fields;
-		const body: IDataObject = {
-			model: context.getNodeParameter('destination', itemIndex) as string,
-			stream: false,
-			files: toFiles(files),
-			adapters: toFiles(adapters),
-			parameters: toModelOptions((parameters ?? {}) as IDataObject),
-			messages: messages ? toMessages(messages) : undefined,
-		};
-		for (const [key, value] of Object.entries(rest)) {
-			if (value !== '') body[key] = value;
-		}
-		return (await send(context, 'POST', '/api/create', { ...slow, body })) as IDataObject;
-	}
-
-	const model = getModel(context, itemIndex);
 
 	if (operation === 'get') {
 		return (await send(context, 'POST', '/api/show', {
-			body: { model, verbose: fields.verbose },
-		})) as IDataObject;
-	}
-	if (operation === 'push') {
-		return (await send(context, 'POST', '/api/push', {
-			...slow,
-			body: { model, insecure: fields.insecure, stream: false },
+			body: { model: getModel(context, itemIndex), verbose: fields.verbose },
 		})) as IDataObject;
 	}
 	if (operation === 'load' || operation === 'unload') {
 		const keepAlive = operation === 'unload' ? 0 : fields.keep_alive;
 		return (await send(context, 'POST', '/api/generate', {
-			...slow,
+			// Loading large models may take a long time
+			timeout: 6 * 60 * 60 * 1000,
 			body: {
-				model,
+				model: getModel(context, itemIndex),
 				stream: false,
 				keep_alive:
 					keepAlive === undefined || keepAlive === '' ? undefined : toKeepAlive(keepAlive),
 			},
 		})) as IDataObject;
 	}
-	if (operation === 'copy') {
-		const destination = context.getNodeParameter('destination', itemIndex) as string;
-		await send(context, 'POST', '/api/copy', { body: { source: model, destination } });
-		return { success: true, source: model, destination };
-	}
 
-	await send(context, 'DELETE', '/api/delete', { body: { model } });
-	return { success: true, deleted: model };
+	throw new NodeOperationError(context.getNode(), `Unknown operation "${operation}"`, {
+		itemIndex,
+	});
 }
 
 async function run(
@@ -320,6 +254,12 @@ async function run(
 		case 'model':
 			return await manageModel(context, itemIndex, operation);
 		case 'web': {
+			// The operation becomes part of the URL, so it must not be arbitrary
+			if (operation !== 'search' && operation !== 'fetch') {
+				throw new NodeOperationError(context.getNode(), `Unknown operation "${operation}"`, {
+					itemIndex,
+				});
+			}
 			const body =
 				operation === 'search'
 					? {
@@ -352,7 +292,7 @@ export class OllamaNative implements INodeType {
 		group: ['transform'],
 		version: [1],
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Use the full Ollama API, with structured output and separated thinking',
+		description: 'Chat with Ollama models, with structured output and separated thinking',
 		defaults: { name: 'Ollama Native' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],

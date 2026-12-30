@@ -105,8 +105,7 @@ test('thinking and final output stay separate', () => {
 	assert.strictEqual(output({ content: 'Use <think> tags' }).output, 'Use <think> tags');
 });
 
-function execute(parameters, response) {
-	const requests = [];
+function execute(parameters, response, requests = []) {
 	const context = {
 		getInputData: () => [{ json: {} }],
 		getNodeParameter: (name, _index, fallback) => parameters[name] ?? fallback,
@@ -186,4 +185,40 @@ test('node has a main input and output and no AI tool variant', () => {
 	assert.deepStrictEqual(description.inputs, ['main']);
 	assert.deepStrictEqual(description.outputs, ['main']);
 	assert.ok(!description.usableAsTool);
+});
+
+test('models can not be persistently changed', async () => {
+	const { properties } = new OllamaNative().description;
+	const operations = properties.find(
+		(p) => p.name === 'operation' && p.displayOptions.show.resource.includes('model'),
+	);
+	assert.deepStrictEqual(
+		operations.options.map(({ value }) => value),
+		['get', 'getAll', 'getRunning', 'load', 'unload'],
+	);
+
+	// A crafted workflow may still request any operation
+	const requests = [];
+	for (const [resource, operation] of [
+		...['copy', 'create', 'delete', 'pull', 'push', 'uploadBlob'].map((op) => ['model', op]),
+		['web', '/../create'],
+	]) {
+		await assert.rejects(
+			execute({ resource, operation, model: 'm' }, {}, requests),
+			/Unknown operation/,
+			`${resource} ${operation}`,
+		);
+	}
+	assert.deepStrictEqual(requests, []);
+});
+
+test('loading and unloading a model only changes what is in memory', async () => {
+	for (const [operation, keepAlive] of [
+		['load', undefined],
+		['unload', 0],
+	]) {
+		const { requests } = await execute({ resource: 'model', operation, model: 'm' }, {});
+		assert.strictEqual(requests[0].url, 'http://ollama:11434/api/generate');
+		assert.deepStrictEqual(requests[0].body, { model: 'm', stream: false, keep_alive: keepAlive });
+	}
 });

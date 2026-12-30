@@ -32,9 +32,12 @@ Create an **Ollama Native API** credential:
 | Completion | Generate (also suffix, template, raw mode, context)                                              |
 | Decision   | Answer Questions (System One models)                                                             |
 | Embedding  | Create                                                                                           |
-| Model      | Copy, Create, Delete, Get, Get Many, Get Running, Load, Pull, Push, Unload, Upload Blob          |
+| Model      | Get, Get Many, Get Running, Load, Unload                                                         |
 | Server     | Get Version, Get Cloud Usage, Get Cloud Balance                                                  |
 | Web        | Search, Fetch                                                                                    |
+
+For security reasons, the node can't persistently change anything on the Ollama server, so there
+are no operations to create, copy, delete, pull or push models or to upload files.
 
 Web search and fetch, cloud usage and cloud balance need the base URL `https://ollama.com`.
 
