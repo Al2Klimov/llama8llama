@@ -462,17 +462,11 @@ export const properties: INodeProperties[] = [
 		noDataExpression: true,
 		displayOptions: showFor(['model']),
 		options: [
-			{ name: 'Copy', value: 'copy', action: 'Copy a model' },
-			{ name: 'Create', value: 'create', action: 'Create a model' },
-			{ name: 'Delete', value: 'delete', action: 'Delete a model' },
 			{ name: 'Get', value: 'get', action: 'Get model information' },
 			{ name: 'Get Many', value: 'getAll', action: 'Get many models' },
 			{ name: 'Get Running', value: 'getRunning', action: 'Get running models' },
 			{ name: 'Load', value: 'load', action: 'Load a model into memory' },
-			{ name: 'Pull', value: 'pull', action: 'Pull a model' },
-			{ name: 'Push', value: 'push', action: 'Push a model' },
 			{ name: 'Unload', value: 'unload', action: 'Unload a model from memory' },
-			{ name: 'Upload Blob', value: 'uploadBlob', action: 'Upload a model file' },
 		],
 		default: 'getAll',
 	},
@@ -530,7 +524,7 @@ export const properties: INodeProperties[] = [
 		],
 		displayOptions: {
 			show: { resource: ['chat', 'completion', 'decision', 'embedding', 'model'] },
-			hide: { operation: ['create', 'getAll', 'getRunning', 'pull', 'uploadBlob'] },
+			hide: { operation: ['getAll', 'getRunning'] },
 		},
 	},
 	{
@@ -904,157 +898,19 @@ export const properties: INodeProperties[] = [
 
 	// Model
 	{
-		displayName: 'New Model Name',
-		name: 'destination',
-		type: 'string',
-		default: '',
-		required: true,
-		displayOptions: showFor(['model'], ['copy', 'create']),
-	},
-	{
-		displayName: 'Model Name',
-		name: 'modelName',
-		type: 'string',
-		default: '',
-		required: true,
-		placeholder: 'e.g. llama3.2',
-		displayOptions: showFor(['model'], ['pull']),
-	},
-	{
 		displayName: 'Additional Fields',
 		name: 'modelFields',
 		type: 'collection',
 		placeholder: 'Add Field',
 		default: {},
-		displayOptions: showFor(['model'], ['create', 'get', 'load', 'pull', 'push']),
+		displayOptions: showFor(['model'], ['get', 'load']),
 		options: [
-			{
-				displayName: 'Adapter Files',
-				name: 'adapters',
-				type: 'fixedCollection',
-				typeOptions: { multipleValues: true },
-				default: {},
-				displayOptions: { show: { '/operation': ['create'] } },
-				options: [
-					{
-						displayName: 'File',
-						name: 'file',
-						values: [
-							{ displayName: 'File Name', name: 'name', type: 'string', default: '' },
-							{ displayName: 'Digest', name: 'digest', type: 'string', default: '' },
-						],
-					},
-				],
-			},
-			{
-				displayName: 'Allow Insecure Connections',
-				name: 'insecure',
-				type: 'boolean',
-				default: false,
-				displayOptions: { show: { '/operation': ['pull', 'push'] } },
-			},
-			{
-				displayName: 'From Model',
-				name: 'from',
-				type: 'string',
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
 			{
 				displayName: 'Keep Alive',
 				name: 'keep_alive',
 				type: 'string',
 				default: '5m',
 				displayOptions: { show: { '/operation': ['load'] } },
-			},
-			{
-				displayName: 'License',
-				name: 'license',
-				type: 'string',
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				...messageFields('messages', 'Messages'),
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'Model Files',
-				name: 'files',
-				type: 'fixedCollection',
-				typeOptions: { multipleValues: true },
-				default: {},
-				description: 'Files uploaded with "Upload Blob"',
-				displayOptions: { show: { '/operation': ['create'] } },
-				options: [
-					{
-						displayName: 'File',
-						name: 'file',
-						values: [
-							{ displayName: 'File Name', name: 'name', type: 'string', default: '' },
-							{ displayName: 'Digest', name: 'digest', type: 'string', default: '' },
-						],
-					},
-				],
-			},
-			{
-				displayName: 'Parameters',
-				name: 'parameters',
-				type: 'collection',
-				placeholder: 'Add Parameter',
-				default: {},
-				displayOptions: { show: { '/operation': ['create'] } },
-				// All parameters are available here regardless of the configuration mode
-				options: modelParameters.map((parameter) => {
-					const copy = { ...parameter };
-					delete copy.displayOptions;
-					return copy;
-				}),
-			},
-			{
-				displayName: 'Parser',
-				name: 'parser',
-				type: 'string',
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'Quantize',
-				name: 'quantize',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. q4_K_M',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'Renderer',
-				name: 'renderer',
-				type: 'string',
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'Required Ollama Version',
-				name: 'requires',
-				type: 'string',
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'System Prompt',
-				name: 'system',
-				type: 'string',
-				typeOptions: { rows: 3 },
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
-			},
-			{
-				displayName: 'Template',
-				name: 'template',
-				type: 'string',
-				typeOptions: { rows: 3 },
-				default: '',
-				displayOptions: { show: { '/operation': ['create'] } },
 			},
 			{
 				displayName: 'Verbose',
@@ -1064,14 +920,6 @@ export const properties: INodeProperties[] = [
 				displayOptions: { show: { '/operation': ['get'] } },
 			},
 		],
-	},
-	{
-		displayName: 'Input Binary Field',
-		name: 'binaryPropertyName',
-		type: 'string',
-		default: 'data',
-		required: true,
-		displayOptions: showFor(['model'], ['uploadBlob']),
 	},
 
 	// Web and server
