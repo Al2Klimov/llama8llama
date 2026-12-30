@@ -356,7 +356,9 @@ export class OllamaNative implements INodeType {
 		defaults: { name: 'Ollama Native' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		usableAsTool: true,
+		// No AI tool variant: it looks like this node, but is round and only has a tool connector.
+		// The property must still be there for the linter, and its type does not allow false.
+		usableAsTool: undefined,
 		credentials: [{ name: CREDENTIALS, required: true }],
 		properties,
 	};
